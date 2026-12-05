@@ -24,12 +24,14 @@ jobs:
           pip install --upgrade pip
           pip install buildozer cython==0.29.33 virtualenv
 
-      - name: Setup Android SDK from Runner
+      - name: Setup Android SDK and Symlink
         run: |
-          mkdir -p ~/.buildozer/android/platform
-          cp -r $ANDROID_HOME ~/.buildozer/android/platform/android-sdk
-          yes | ~/.buildozer/android/platform/android-sdk/cmdline-tools/latest/bin/sdkmanager --licenses || true
-          ~/.buildozer/android/platform/android-sdk/cmdline-tools/latest/bin/sdkmanager "build-tools;33.0.2" "platforms;android-33"
+          mkdir -p ~/.buildozer/android/platform/android-sdk/tools/bin
+          cp -r $ANDROID_HOME/* ~/.buildozer/android/platform/android-sdk/
+          ln -sf ~/.buildozer/android/platform/android-sdk/cmdline-tools/latest/bin/sdkmanager ~/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager
+          ln -sf ~/.buildozer/android/platform/android-sdk/cmdline-tools/latest/bin/avdmanager ~/.buildozer/android/platform/android-sdk/tools/bin/avdmanager
+          yes | ~/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager --licenses || true
+          ~/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager "build-tools;33.0.2" "platforms;android-33"
 
       - name: Build APK
         run: |
