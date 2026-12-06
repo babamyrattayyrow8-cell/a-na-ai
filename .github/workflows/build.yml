@@ -18,9 +18,10 @@ jobs:
       - name: Install Android Build-Tools and Aidl
         run: |
           yes | buildozer android update || true
-          SDKMGR=$(find /github/home/.buildozer -name sdkmanager | head -n 1)
-          yes | $SDKMGR --licenses || true
-          $SDKMGR "build-tools;33.0.2" "platforms;android-33"
+          SDK_DIR="/github/home/.buildozer/android/platform/android-sdk"
+          SDKMGR=$(find $SDK_DIR -name sdkmanager | head -n 1)
+          yes | $SDKMGR --sdk_root=$SDK_DIR --licenses || true
+          $SDKMGR --sdk_root=$SDK_DIR "build-tools;33.0.2" "platforms;android-33"
 
       - name: Build APK
         run: |
