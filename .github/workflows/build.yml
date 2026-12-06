@@ -17,13 +17,14 @@ jobs:
 
       - name: Install Android Build-Tools and Aidl
         run: |
-          buildozer android update || true
-          yes | /github/home/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager --licenses || true
-          /github/home/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager "build-tools;33.0.2" "platforms;android-33"
+          yes | buildozer android update || true
+          SDKMGR=$(find /github/home/.buildozer -name sdkmanager | head -n 1)
+          yes | $SDKMGR --licenses || true
+          $SDKMGR "build-tools;33.0.2" "platforms;android-33"
 
       - name: Build APK
         run: |
-          buildozer -v android debug
+          yes | buildozer -v android debug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
