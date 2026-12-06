@@ -1,11 +1,12 @@
 [app]
 title = Ayna
+icon.filename = %(source.dir)s/icon.png
 package.name = ayna
 package.domain = org.babamyrat
 source.dir = .
 source.include_exts = py,png,jpg,kv,atlas,json
-version = 1.0
-requirements = python3,kivy
+version = 1.2
+requirements = python3,kivy,pyjnius
 orientation = portrait
 fullscreen = 0
 android.permissions = INTERNET
