@@ -10,8 +10,6 @@ jobs:
     runs-on: ubuntu-22.04
     container:
       image: kivy/buildozer:latest
-    env:
-      BUILDOZER_WARN_ON_ROOT: 0
 
     steps:
       - name: Checkout repository
@@ -19,7 +17,7 @@ jobs:
 
       - name: Install Android Build-Tools and Aidl
         run: |
-          buildozer android update || true
+          script -q -c "yes | buildozer android update" /dev/null || true
           SDK_DIR="/github/home/.buildozer/android/platform/android-sdk"
           SDKMGR=$(find $SDK_DIR -name sdkmanager | head -n 1)
           yes | $SDKMGR --sdk_root=$SDK_DIR --licenses || true
@@ -27,11 +25,10 @@ jobs:
 
       - name: Build APK
         run: |
-          buildozer android debug
+          script -q -c "yes | buildozer android debug" /dev/null
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Ayna-APK
           path: bin/*.apk
-          
