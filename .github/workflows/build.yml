@@ -25,7 +25,8 @@ jobs:
 
       - name: Build APK
         run: |
-          script -q -c "yes | buildozer android debug" /dev/null
+          sed -i 's/log_level = 2/log_level = 1/g' buildozer.spec
+          script -e -q -c "yes | buildozer android debug" /dev/null
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
