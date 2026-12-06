@@ -1,35 +1,228 @@
-name: Build Ayna APK
+import json
+import os
+import random
+from datetime import datetime
+from kivy.app import App
+from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.label import Label
+from kivy.uix.textinput import TextInput
+from kivy.uix.button import Button
+from kivy.uix.scrollview import ScrollView
+from kivy.utils import platform
 
-on:
-  push:
-    branches: [ main ]
-  workflow_dispatch:
+FAYL = "ayna_yat.json"
 
-jobs:
-  build:
-    runs-on: ubuntu-22.04
-    container:
-      image: kivy/buildozer:latest
+tts_engine = None
+if platform == "android":
+    try:
+        from jnius import autoclass
+        PythonActivity = autoclass("org.kivy.android.PythonActivity")
+        TextToSpeech = autoclass("android.speech.tts.TextToSpeech")
+        tts_engine = TextToSpeech(PythonActivity.mActivity, None)
+    except Exception:
+        tts_engine = None
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+def sesli_ayt(tekst):
+    if tts_engine is not None:
+        try:
+            arassa_ses = "".join(c for c in tekst if c.isalnum() or c in " .,!?-äöüýňşžçÄÖÜÝŇŞŽÇ")
+            tts_engine.speak(arassa_ses, 0, None, None)
+        except Exception:
+            pass
 
-      - name: Install Android Build-Tools and Aidl
-        run: |
-          script -q -c "yes | buildozer android update" /dev/null || true
-          SDK_DIR="/github/home/.buildozer/android/platform/android-sdk"
-          SDKMGR=$(find $SDK_DIR -name sdkmanager | head -n 1)
-          yes | $SDKMGR --sdk_root=$SDK_DIR --licenses || true
-          $SDKMGR --sdk_root=$SDK_DIR "build-tools;33.0.2" "platforms;android-33"
+def media_dolandyr(kod):
+    if platform == "android":
+        try:
+            from jnius import autoclass
+            Context = autoclass("android.content.Context")
+            KeyEvent = autoclass("android.view.KeyEvent")
+            SystemClock = autoclass("android.os.SystemClock")
+            PythonActivity = autoclass("org.kivy.android.PythonActivity")
+            audio_manager = PythonActivity.mActivity.getSystemService(Context.AUDIO_SERVICE)
+            now = SystemClock.uptimeMillis()
+            audio_manager.dispatchMediaKeyEvent(KeyEvent(now, now, 0, kod, 0))
+            audio_manager.dispatchMediaKeyEvent(KeyEvent(now, now, 1, kod, 0))
+            return True
+        except Exception:
+            pass
+    return False
 
-      - name: Build APK
-        run: |
-          sed -i 's/log_level = 2/log_level = 1/g' buildozer.spec
-          script -e -q -c "yes | buildozer android debug" /dev/null
+def programma_ac(paket_atlary):
+    if platform == "android":
+        try:
+            from jnius import autoclass
+            PythonActivity = autoclass("org.kivy.android.PythonActivity")
+            pm = PythonActivity.mActivity.getPackageManager()
+            for paket in paket_atlary:
+                intent = pm.getLaunchIntentForPackage(paket)
+                if intent is not None:
+                    PythonActivity.mActivity.startActivity(intent)
+                    return True
+        except Exception:
+            pass
+    return False
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Ayna-APK
-          path: bin/*.apk
+caga_guymenje = [
+    "Hany Ybraýym jan, eljagazlaryňy çarpyp gör bakaly: çapak-çapak-çapak! Berekella!",
+    "Gujujyk nähili ses çykarýar? Haw-haw-haw! Ybraýym hem gaýtalasyn bakaly!",
+    "Pişijek näme diýýär? Miýaw-miýaw! Ýumşajyk pişijek geldi!",
+    "Otly nädip gidýär? Çuf-çuf-çuf, tu-tuuu! Ybraýym bilen syýahata gitdik!",
+    "Sygyr näme diýýär? Mööö-mööö! Süýt içip uly ýigit bol, Ybraýym!",
+    "Horaz irden nädip gygyrýar? Kuk-ku-ri-kuuu! Oýanmak wagty boldy!",
+    "Böw-böw-böw! Ybraýym jan nirede? Aha, tapdym-tapdym!",
+    "Ördekjek suwda nädip ýüzýär? Gak-gak-gak!"
+]
+
+ekran_yatlatmalar = [
+    "Babamyrat, ekrana köp seredip gözüňi ýadatma-da, biraz dynç al!",
+    "Ýene telefona çümüp gidipsiň-la, daş-töwerege-de bir seret!",
+    "Ekranyň ýagtylygyna köp seretme, ertir ýene iş bar!"
+]
+
+bilim_bas = {
+    "salam": "Salam Babamyrat! Bu gün keýpiň nähili — şadyýanmyň ýa-da sähelçe gamgyn görünýäňmi?",
+    "aýnam": "How janym, diňleýärin! Keýpiň nähili, ýene näme buýruk bar?",
+    "aşykym": "How janym!",
+    "şadyýan": "Berekella! Şadyýan bolanyňa menem begenýärin, hemişe şeýle şähdaçyk bol!",
+    "gowy": "Keýpiň gowy bolsa has-da gowy! Bu gün nähili uly işleri bitirýäris?",
+    "gamgyn": "Haa, näme üçin gamgyn bolup otyrsyň? Ýanyňda Ybraýym bar, menem şu ýerde — gel, biraz degişip göwnüňi götereli!",
+    "ýadadym": "Günüň dowamynda köp işlänsiň-dä... Bir käse çaý iç-de, biraz dynjyňy al!",
+    "nähili": "Gowy-la, seniň täze buýruklaryňa garaşyp otyryn. Özüň we kiçijik Ybraýym nähili?",
+    "oglum": "Seniň 1,5 ýaşly ogluň Ybraýym bar! Aşakdaky «Çaga oýny» düwmesine bassaň, onuň bilen sesli oýnap güýmenerin.",
+    "görogly": "Bilýän! Saňa Görogly dessany diňe aýdym-sazsyz görnüşde gerek!",
+    "kitap": "Seniň halaýanyň fantastika dälmi? Harri Potter, Başsyz atly ýa-da Müň bir gije!",
+    "ferma": "Uly jaýa 14-lik armatur ýeter, giň mihmanhana hökman 18-e 14 armatur goý!",
+    "haý maýmyn": "Haa, ýene başladyňmy?! Beýdip gygyryp dursaň, häzir öýkeläp jogap bermän oturaryn!",
+    "dostlarym bar": "Salam ýigitler! Babamyrat meni öz eli bilen ýasady — bu ýerde hemme buýruk diňe onuňky, oňa degmäň!",
+    "dostlarym bilen": "Salam dostlar! Babamyradyň özi ussa, meni hem öz eli bilen döretdi!",
+    "sagat näçe": f"Häzir sagat {datetime.now().strftime('%H:%M')} boldy.",
+    "kim döretdi": "Meni Babamyrat öz eli bilen ýasady!"
+}
+
+class AynaApp(App):
+    def build(self):
+        if os.path.exists(FAYL):
+            with open(FAYL, "r", encoding="utf-8") as f:
+                self.bilim = json.load(f)
+        else:
+            self.bilim = bilim_bas.copy()
+
+        self.owrenyan_sorag = None
+        self.ses_acyk = True
+        self.habar_sany = 0
+
+        sagat = datetime.now().hour
+        bas_tekst = "Aýna: Hoş geldiň Babamyrat! Bu gün keýpiň nähili — şadyýanmyň ýa-da sähelçe gamgyn görünýäňmi?\n"
+        if 18 <= sagat <= 21:
+            bas_tekst += "Aýna: (Ýatlatma) Sagat agşamlyk wagty bolupdyr, naharyňy iýmegi unutma! Ybraýym hem multfilm garaşýandyr!\n"
+        elif 0 <= sagat <= 4:
+            bas_tekst += "Aýna: (Ýatlatma) Sagat gijäniň bir wagty bolupdyr, ýatyp dynjyňy al!\n"
+
+        layout = BoxLayout(orientation="vertical", padding=15, spacing=10)
+        self.scroll = ScrollView()
+        self.tarih = Label(text=bas_tekst, size_hint_y=None, halign="left", valign="top", font_size="18sp")
+        self.tarih.bind(texture_size=self.tarih.setter("size"))
+        self.tarih.bind(width=lambda *x: setattr(self.tarih, "text_size", (self.tarih.width, None)))
+        self.scroll.add_widget(self.tarih)
+
+        # 1-nji düwme setiri: Multfilm dolandyryşy we Çaga oýny
+        media_setir = BoxLayout(orientation="horizontal", size_hint_y=None, height=85, spacing=6)
+        btn_yza = Button(text="<< Yza", font_size="13sp")
+        btn_yza.bind(on_press=lambda x: media_dolandyr(89))
+        btn_one = Button(text="Öňe >>", font_size="13sp")
+        btn_one.bind(on_press=lambda x: media_dolandyr(90))
+        btn_indiki = Button(text="Indiki >|", font_size="13sp")
+        btn_indiki.bind(on_press=lambda x: media_dolandyr(87))
+        btn_caga = Button(text="Çaga oýny", font_size="14sp", background_color=(0.8, 0.3, 0.7, 1))
+        btn_caga.bind(on_press=self.caga_oyna)
+
+        media_setir.add_widget(btn_yza)
+        media_setir.add_widget(btn_one)
+        media_setir.add_widget(btn_indiki)
+        media_setir.add_widget(btn_caga)
+
+        self.giris = TextInput(hint_text="Şu ýere ýaz...", size_hint_y=None, height=100, multiline=False, font_size="18sp")
+
+        # 2-nji düwme setiri: Ses, Multfilm, Iber
+        duwme_setir = BoxLayout(orientation="horizontal", size_hint_y=None, height=100, spacing=8)
+        btn_iber = Button(text="Iber", font_size="18sp", background_color=(0.1, 0.6, 0.8, 1))
+        btn_iber.bind(on_press=self.jogap_ber)
+
+        self.btn_ses = Button(text="Ses: Açyk", size_hint_x=0.35, font_size="15sp", background_color=(0.2, 0.7, 0.4, 1))
+        self.btn_ses.bind(on_press=self.ses_calys)
+
+        btn_mult = Button(text="Multfilm", size_hint_x=0.35, font_size="15sp", background_color=(0.9, 0.5, 0.1, 1))
+        btn_mult.bind(on_press=self.multfilm_bas)
+
+        duwme_setir.add_widget(self.btn_ses)
+        duwme_setir.add_widget(btn_mult)
+        duwme_setir.add_widget(btn_iber)
+
+        layout.add_widget(self.scroll)
+        layout.add_widget(media_setir)
+        layout.add_widget(self.giris)
+        layout.add_widget(duwme_setir)
+        return layout
+
+    def caga_oyna(self, instance):
+        jogap = random.choice(caga_guymenje)
+        self.tarih.text += f"\nAýna (Ybraýyma): {jogap}\n"
+        if self.ses_acyk:
+            sesli_ayt(jogap)
+
+    def multfilm_bas(self, instance):
+        jogap = "Bolýar, Ybraýym üçin häzir Mi Video programmasyny açýaryn!"
+        self.tarih.text += f"\nAýna: {jogap}\n"
+        if self.ses_acyk:
+            sesli_ayt(jogap)
+        if not programma_ac(["com.miui.videoplayer", "com.google.android.videos"]):
+            self.tarih.text += "Aýna: Mi Video tapylmady.\n"
+
+    def ses_calys(self, instance):
+        self.ses_acyk = not self.ses_acyk
+        self.btn_ses.text = "Ses: Açyk" if self.ses_acyk else "Ses: Ýapyk"
+        self.btn_ses.background_color = (0.2, 0.7, 0.4, 1) if self.ses_acyk else (0.7, 0.3, 0.3, 1)
+
+    def jogap_ber(self, instance):
+        soz = self.giris.text.strip()
+        if not soz:
+            return
+        self.giris.text = ""
+        self.tarih.text += f"\nSen: {soz}\n"
+        self.habar_sany += 1
+
+        if self.owrenyan_sorag:
+            self.bilim[self.owrenyan_sorag] = soz
+            with open(FAYL, "w", encoding="utf-8") as f:
+                json.dump(self.bilim, f, ensure_ascii=False)
+            jogap = "Bolýar, muny hemişelik ýadyma ýazdym!"
+            self.tarih.text += f"Aýna: {jogap}\n"
+            if self.ses_acyk:
+                sesli_ayt(jogap)
+            self.owrenyan_sorag = None
+            return
+
+        arassa = soz.lower().strip(" .,!?")
+
+        if arassa in ["öçür", "oçur", "ýap", "çyk"]:
+            App.get_running_app().stop()
+            return
+        if "çaga" in arassa or "oýun" in arassa or "güýmen" in arassa:
+            self.caga_oyna(None)
+            return
+        if "multfilm" in arassa:
+            self.multfilm_bas(None)
+            return
+        if "geçir" in arassa or "indiki" in arassa:
+            media_dolandyr(87)
+            self.tarih.text += "Aýna: Indiki multfilme geçirdim!\n"
+            return
+        if "öňe" in arassa:
+            media_dolandyr(90)
+            self.tarih.text += "Aýna: Öňe sürüşdirdim!\n"
+            return
+        if "yza" in arassa:
+            media_dolandyr(89)
+            self.tarih.text += "Aýna: Yza sürüşdirdim!\n"
+            return
+            
