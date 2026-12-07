@@ -215,3 +215,4 @@ class AynaApp(App):
         root.add_widget(self.giris)
 
         # 3-nji düwme setiri: Ses, Multfilm, Iber
+                
